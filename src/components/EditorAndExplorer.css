@@ -1,0 +1,113 @@
+/* Global dark background (pitch black) */
+
+.deepcode-editor, 
+.deepcode-editor .monaco-editor, 
+.deepcode-editor .monaco-editor .overflow-guard, 
+.deepcode-editor .monaco-editor .monaco-scrollable-element,
+.deepcode-editor .monaco-editor .monaco-editor-background {
+  background-color: #000000 !important;
+}
+
+.deepcode-app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  background-color: #000000; /* pure black */
+  color: #ffffff;
+  font-family: 'Menlo', 'Monaco', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
+}
+
+/* Sidebar (Explorer) */
+.deepcode-sidebar {
+  border-right: 1px solid #222;
+  padding: 12px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  background-color: #000000;
+}
+
+/* Divider */
+.deepcode-divider {
+  width: 10px;
+  cursor: col-resize;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+.deepcode-divider:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Right editor area */
+.deepcode-editor {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #000000;
+}
+
+/* Gutter / line numbers area */
+.monaco-editor .margin, 
+.monaco-editor .line-numbers {
+  background-color: #000000 !important;
+}
+
+/* Overview ruler area */
+.monaco-editor .overviewRuler {
+  background-color: #000000 !important;
+}
+
+/* File header (active file path) */
+.deepcode-header {
+  height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #222;
+  color: #bfc7cf;
+  background-color: #000000;
+}
+
+/* File tree nodes */
+.deepcode-tree-node {
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #d0d0d0;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.deepcode-tree-node:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.deepcode-tree-node.active {
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Explorer open-folder button */
+.deepcode-open-btn {
+  background: #111;
+  color: #fff;
+  border: 1px solid #222;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.deepcode-open-btn:hover {
+  background: #1a1a1a;
+}
+
+/* ensure editor container areas not painted by Monaco don't show different color */
+.deepcode-editor, .deepcode-editor .monaco-editor, .deepcode-editor .monaco-scrollable-element {
+  background-color: #000000 !important;
+}

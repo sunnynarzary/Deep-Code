@@ -1,17 +1,27 @@
-import { useState } from 'react';
+// src/components/EditorAndExplorer.tsx
+import React, { useEffect, useRef, useState } from 'react';
 import ExplorerSidebar from './ExplorerSidebar';
 import FileTree from './FileTree';
 import EditorPane from './EditorPane';
 import { readFile, writeFile } from '../tauri-bridge';
 import type { FileNode } from '../types';
-
+import './EditorAndExplorer.css';
 
 export default function EditorAndExplorer() {
+  const DEFAULT_WIDTH = 320;
+  const MIN_WIDTH = 200;
+  const MAX_WIDTH = 800;
+
+  const [sidebarWidth, setSidebarWidth] = useState<number>(DEFAULT_WIDTH);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const startXRef = useRef<number | null>(null);
+  const startWidthRef = useRef<number | null>(null);
+
   const [rootPath, setRootPath] = useState<string | null>(null);
   const [tree, setTree] = useState<FileNode[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [code, setCode] = useState<string>('');
-  const [loadingFile, setLoadingFile] = useState(false);
 
   function onTreeReady(root: string, newTree: FileNode[]) {
     setRootPath(root);
@@ -19,56 +29,84 @@ export default function EditorAndExplorer() {
   }
 
   async function onOpenFile(path: string) {
-    console.log('[DeepCode] openFile called with path:', path);
     try {
-      setLoadingFile(true);
       const content = await readFile(path);
-      console.log('[DeepCode] readFile success, length:', content?.length);
       setActivePath(path);
       setCode(content);
     } catch (err) {
-      console.error('[DeepCode] readFile error:', err);
-      alert('Failed to open file (see console): ' + JSON.stringify(err));
-    } finally {
-      setLoadingFile(false);
+      alert('Failed to open file: ' + JSON.stringify(err));
     }
   }
 
-  // NOTE: writeFile remains available for manual debugging but we do not expose a Save button.
-  // Autosave feature will call this in a debounced effect later.
   async function _saveNow() {
     if (!activePath) return;
     try {
       await writeFile(activePath, code);
-      // silent success or show small toast later
     } catch (err) {
       console.error('Auto-save failed', err);
     }
   }
 
+  // --- Sidebar resize handlers ---
+  useEffect(() => {
+    function onMove(e: MouseEvent) {
+      if (!isDragging || startXRef.current === null || startWidthRef.current === null) return;
+      const dx = e.clientX - startXRef.current;
+      let newWidth = startWidthRef.current + dx;
+      if (newWidth < MIN_WIDTH) newWidth = MIN_WIDTH;
+      if (newWidth > MAX_WIDTH) newWidth = MAX_WIDTH;
+      setSidebarWidth(newWidth);
+    }
+    function onUp() {
+      setIsDragging(false);
+      startXRef.current = null;
+      startWidthRef.current = null;
+      document.body.style.cursor = '';
+    }
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isDragging]);
+
+  function onDragStart(e: React.MouseEvent) {
+    setIsDragging(true);
+    startXRef.current = e.clientX;
+    startWidthRef.current = sidebarWidth;
+    document.body.style.cursor = 'col-resize';
+  }
+
+  function onDividerDoubleClick() {
+    setSidebarWidth(DEFAULT_WIDTH);
+  }
+
   return (
-    <div style={{ display: 'flex', height: '100vh', background: '#1e1e1e', color: 'white' }}>
-      {/* LEFT: Explorer column (fixed width) */}
-      <div style={{
-        width: 320,
-        borderRight: '1px solid #2b2b2b',
-        padding: 12,
-        overflow: 'auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8
-      }}>
-        {/* Open folder control and loading/root info */}
+    <div className="deepcode-app">
+      {/* Sidebar */}
+      <div
+        className="deepcode-sidebar"
+        style={{ width: sidebarWidth, minWidth: MIN_WIDTH, maxWidth: MAX_WIDTH }}
+      >
         <ExplorerSidebar onTreeReady={onTreeReady} />
-        {/* File tree (collapsible) */}
         <div style={{ marginTop: 8, flex: 1, overflow: 'auto' }}>
           <FileTree rootPath={rootPath} tree={tree} activePath={activePath} onOpenFile={onOpenFile} />
         </div>
       </div>
 
-      {/* RIGHT: Editor column (flexible) */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ height: 36, padding: '6px 12px', borderBottom: '1px solid #2b2b2b', color: '#bfc7cf' }}>
+      {/* Divider */}
+      <div
+        className="deepcode-divider"
+        onMouseDown={onDragStart}
+        onDoubleClick={onDividerDoubleClick}
+      >
+        <div style={{ width: 2, background: 'rgba(255,255,255,0.05)', borderRadius: 1 }} />
+      </div>
+
+      {/* Editor */}
+      <div className="deepcode-editor">
+        <div className="deepcode-header">
           {activePath ? `Editing: ${activePath}` : 'No file opened'}
         </div>
         <EditorPane code={code} onChange={setCode} />
