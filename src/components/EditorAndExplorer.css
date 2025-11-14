@@ -1,13 +1,25 @@
-/* Global dark background (pitch black) */
+/* =========================================================
+   Global Deep Code Styles
+   ========================================================= */
 
-.deepcode-editor, 
-.deepcode-editor .monaco-editor, 
-.deepcode-editor .monaco-editor .overflow-guard, 
-.deepcode-editor .monaco-editor .monaco-scrollable-element,
-.deepcode-editor .monaco-editor .monaco-editor-background {
-  background-color: #000000 !important;
+/* Base variable for global font scaling */
+:root {
+  --deepcode-font-size: 13px; /* fallback */
 }
 
+/* Smooth global transition for zoom effect */
+.deepcode-app,
+.deepcode-sidebar,
+.deepcode-tabsbar,
+.deepcode-tree-node,
+.deepcode-header,
+.deepcode-tab {
+  transition: font-size 120ms ease-in-out;
+}
+
+/* =========================================================
+   App Layout
+   ========================================================= */
 .deepcode-app {
   display: flex;
   height: 100vh;
@@ -15,9 +27,13 @@
   background-color: #000000; /* pure black */
   color: #ffffff;
   font-family: 'Menlo', 'Monaco', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Courier New', monospace;
+  font-size: var(--deepcode-font-size);
+  overflow: hidden;
 }
 
-/* Sidebar (Explorer) */
+/* =========================================================
+   Sidebar (Explorer)
+   ========================================================= */
 .deepcode-sidebar {
   border-right: 1px solid #222;
   padding: 12px;
@@ -25,51 +41,9 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
   line-height: 1.45;
   background-color: #000000;
-}
-
-/* Divider */
-.deepcode-divider {
-  width: 10px;
-  cursor: col-resize;
-  background: transparent;
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-}
-.deepcode-divider:hover {
-  background: rgba(255, 255, 255, 0.03);
-}
-
-/* Right editor area */
-.deepcode-editor {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background-color: #000000;
-}
-
-/* Gutter / line numbers area */
-.monaco-editor .margin, 
-.monaco-editor .line-numbers {
-  background-color: #000000 !important;
-}
-
-/* Overview ruler area */
-.monaco-editor .overviewRuler {
-  background-color: #000000 !important;
-}
-
-/* File header (active file path) */
-.deepcode-header {
-  height: 36px;
-  padding: 6px 12px;
-  border-bottom: 1px solid #222;
-  color: #bfc7cf;
-  background-color: #000000;
+  font-size: inherit; /* inherits from app */
 }
 
 /* File tree nodes */
@@ -85,9 +59,11 @@
   font-size: inherit;
   line-height: 1.5;
 }
+
 .deepcode-tree-node:hover {
   background: rgba(255, 255, 255, 0.05);
 }
+
 .deepcode-tree-node.active {
   background: rgba(255, 255, 255, 0.1);
   font-weight: 600;
@@ -102,12 +78,160 @@
   border-radius: 6px;
   padding: 6px 10px;
   cursor: pointer;
+  font-size: inherit;
 }
+
 .deepcode-open-btn:hover {
   background: #1a1a1a;
 }
 
-/* ensure editor container areas not painted by Monaco don't show different color */
-.deepcode-editor, .deepcode-editor .monaco-editor, .deepcode-editor .monaco-scrollable-element {
+/* =========================================================
+   Divider (Resizable)
+   ========================================================= */
+.deepcode-divider {
+  width: 10px;
+  cursor: col-resize;
+  background: transparent;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.deepcode-divider:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* =========================================================
+   Right Editor Area
+   ========================================================= */
+.deepcode-editor {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: #000000;
+  font-size: inherit;
+}
+
+/* Tabs bar */
+.deepcode-tabsbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid #111;
+  background: #000000;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  font-size: inherit;
+}
+
+/* Single tab */
+.deepcode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: transparent;
+  color: #d0d0d0;
+  cursor: pointer;
+  user-select: none;
+  font-size: inherit;
+}
+
+.deepcode-tab:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.deepcode-tab.active {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Tab title */
+.deepcode-tab-title {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dirty dot */
+.deepcode-tab-dirty {
+  color: #f39c12;
+  margin-left: 6px;
+}
+
+/* Close button */
+.deepcode-tab-close {
+  background: transparent;
+  border: none;
+  color: #9aa4b2;
+  padding: 2px 6px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  margin-left: 6px;
+  border-radius: 4px;
+}
+
+.deepcode-tab-close:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+}
+
+/* =========================================================
+   File Header (Active File Path)
+   ========================================================= */
+.deepcode-header {
+  height: 28px;
+  padding: 4px 10px;
+  border-bottom: 1px solid #111;
+  color: #bfc7cf;
+  background-color: #000000;
+  font-size: calc(var(--deepcode-font-size) - 1px);
+  display: flex;
+  align-items: center;
+  margin-bottom: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* =========================================================
+   Monaco Editor Adjustments
+   ========================================================= */
+.deepcode-editor,
+.deepcode-editor .monaco-editor,
+.deepcode-editor .monaco-editor .overflow-guard,
+.deepcode-editor .monaco-editor .monaco-scrollable-element,
+.deepcode-editor .monaco-editor .monaco-editor-background {
   background-color: #000000 !important;
+}
+
+/* Gutter / line numbers */
+.monaco-editor .margin,
+.monaco-editor .line-numbers {
+  background-color: #000000 !important;
+}
+
+/* Overview ruler */
+.monaco-editor .overviewRuler {
+  background-color: #000000 !important;
+}
+
+/* Ensure all Monaco container areas remain pitch black */
+.deepcode-editor,
+.deepcode-editor .monaco-editor,
+.deepcode-editor .monaco-scrollable-element {
+  background-color: #000000 !important;
+}
+
+/* Monaco view font inherits app size (in case JS hook misses) */
+.monaco-editor .view-lines {
+  font-size: var(--deepcode-font-size) !important;
 }

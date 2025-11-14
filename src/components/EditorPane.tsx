@@ -1,36 +1,37 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
+import type * as monacoType from 'monaco-editor';
 
 type Props = {
   code: string;
   language?: string;
   onChange: (v: string) => void;
+  fontSize?: number;
 };
 
 const THEME_NAME = 'deepcode-vs-dark';
 
-export default function EditorPane({ code, language = 'typescript', onChange }: Props) {
+export default function EditorPane({ code, language = 'typescript', onChange, fontSize = 13 }: Props) {
+  const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
+
   const handleEditorMount: OnMount = useCallback((editor, monacoInstance) => {
+    // Save ref to update options later
+    editorRef.current = editor;
+
     try {
       monacoInstance.editor.defineTheme(THEME_NAME, {
         base: 'vs-dark',
         inherit: true,
         rules: [
-          { token: 'comment', foreground: '6A9955' },      // comments (green)
-          { token: 'keyword', foreground: '569CD6' },      // keywords (blue)
-          { token: 'identifier', foreground: '9CDCFE' },   // identifiers/vars (light blue)
-          { token: 'type', foreground: '4EC9B0' },         // types (teal)
-          { token: 'string', foreground: 'CE9178' },       // strings (orange)
-          { token: 'number', foreground: 'B5CEA8' },       // numbers (soft green)
-          { token: 'regexp', foreground: 'D16969' },       // regex (red-ish)
-          { token: 'operator', foreground: 'D4D4D4' },     // operators (light gray)
-          { token: 'delimiter', foreground: 'D4D4D4' },
-          { token: 'function', foreground: 'DCDCAA' },     // functions (pale yellow)
-          { token: 'property', foreground: '9CDCFE' },
-          { token: 'namespace', foreground: '4EC9B0' },
-          { token: 'class', foreground: '4EC9B0' },
-          { token: 'interface', foreground: '4EC9B0' },
-          { token: 'typeParameter', foreground: '4EC9B0' },
+          { token: 'comment', foreground: '6A9955' },
+          { token: 'keyword', foreground: '569CD6' },
+          { token: 'identifier', foreground: '9CDCFE' },
+          { token: 'type', foreground: '4EC9B0' },
+          { token: 'string', foreground: 'CE9178' },
+          { token: 'number', foreground: 'B5CEA8' },
+          { token: 'regexp', foreground: 'D16969' },
+          { token: 'operator', foreground: 'D4D4D4' },
+          { token: 'function', foreground: 'DCDCAA' },
         ],
         colors: {
           'editor.background': '#000000',
@@ -47,16 +48,12 @@ export default function EditorPane({ code, language = 'typescript', onChange }: 
           'editorOverviewRuler.background': '#000000',
         },
       });
-    } catch (e) {
-      // ignore if theme already defined
-    }
+    } catch { }
 
-    // Apply the theme to this monaco instance
     monacoInstance.editor.setTheme(THEME_NAME);
 
-    // Helpful editor options
     editor.updateOptions({
-      fontSize: 13,
+      fontSize,
       minimap: { enabled: false },
       folding: true,
       wordWrap: 'off',
@@ -65,7 +62,14 @@ export default function EditorPane({ code, language = 'typescript', onChange }: 
       scrollbar: { useShadows: false, verticalHasArrows: false, horizontal: 'hidden' },
       scrollBeyondLastLine: false,
     });
-  }, []);
+  }, [fontSize]);
+
+  // react to fontSize changes by updating the editor options via ref
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.updateOptions({ fontSize });
+    }
+  }, [fontSize]);
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -77,7 +81,7 @@ export default function EditorPane({ code, language = 'typescript', onChange }: 
         onChange={(v) => onChange(v || '')}
         onMount={handleEditorMount}
         options={{
-          fontSize: 13,
+          fontSize,
           minimap: { enabled: false },
           folding: true,
           wordWrap: 'off',

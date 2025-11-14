@@ -73,11 +73,11 @@ export default function ExplorerSidebar({ onTreeReady }: Props) {
   }
 
   return (
-    <div style={{ width: 320, borderRight: '1px solid #2b2b2b', padding: 12, overflow: 'auto' }}>
+    <div style={{ width: 320, borderRight: '1px solid #2b2b2b', padding: 0, overflow: 'auto' }}>
       <div style={{ marginBottom: 12 }}>
-        <button onClick={handleOpen}>Open Folder</button>
+        <button onClick={handleOpen}>Open Workspace</button>
       </div>
-      {loading ? <div>Loading…</div> : <div>{rootPath}</div>}
+      {/* {loading ? <div>Loading…</div> : <div>{rootPath}</div>} */}
     </div>
   );
 }
