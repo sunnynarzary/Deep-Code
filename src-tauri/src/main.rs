@@ -1,9 +1,14 @@
+// src-tauri/src/main.rs
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod terminal;
 
 use serde::Serialize;
 use walkdir::WalkDir;
 use std::fs;
 use anyhow::Result;
+use tauri::Manager;
+use terminal::{create_terminal, kill_terminal, resize_terminal, write_to_terminal, init_terminal_manager, SharedTerminals};
 
 // Use rfd for native file/folder dialog
 // Ensure you have rfd in Cargo.toml: rfd = "0.13"
@@ -11,6 +16,27 @@ use anyhow::Result;
 #[derive(Serialize)]
 struct FileEntry {
   path: String,
+}
+
+#[tauri::command]
+fn tauri_create_terminal(app_handle: tauri::AppHandle, state: tauri::State<'_, SharedTerminals>) -> Result<String, String> {
+  let terms = state.inner().clone();
+  create_terminal(app_handle, terms).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn tauri_write_terminal(state: tauri::State<'_, SharedTerminals>, id: String, data: String) -> Result<bool, String> {
+  write_to_terminal(state.inner().clone(), &id, &data).map(|_| true).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn tauri_resize_terminal(state: tauri::State<'_, SharedTerminals>, id: String, cols: u16, rows: u16) -> Result<bool, String> {
+  resize_terminal(state.inner().clone(), &id, cols, rows).map(|_| true).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn tauri_kill_terminal(state: tauri::State<'_, SharedTerminals>, id: String) -> Result<bool, String> {
+  kill_terminal(state.inner().clone(), &id).map(|_| true).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -57,13 +83,22 @@ fn write_file(path: String, contents: String) -> Result<bool, String> {
 }
 
 fn main() {
+  // initialize the shared terminal map and manage it with Tauri
+  let terms = init_terminal_manager();
+
   tauri::Builder::default()
+    .manage(terms.clone())
     .invoke_handler(tauri::generate_handler![
       open_folder,
       list_files,
       read_file,
-      write_file
+      write_file,
+      tauri_create_terminal,
+      tauri_write_terminal,
+      tauri_resize_terminal,
+      tauri_kill_terminal,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
 }
+
