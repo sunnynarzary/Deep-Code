@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ExplorerSidebar from './ExplorerSidebar';
 import FileTree from './FileTree';
 import EditorPane from './EditorPane';
 import TabsBar from './TabsBar';
-import { readFile, writeFile } from '../tauri-bridge';
+import { readFile } from '../tauri-bridge';
 import type { FileNode } from '../types';
 import './EditorAndExplorer.css';
 import useFontSize from '../hooks/useFontSize';
+import TerminalPanel from './TerminalPanel';
 
 type OpenTab = {
   path: string;
@@ -20,8 +22,13 @@ export default function EditorAndExplorer() {
   const MIN_WIDTH = 200;
   const MAX_WIDTH = 800;
 
-  // font size hook (global)
-  const { fontSize, increase, decrease, reset } = useFontSize();
+  // terminal height defaults / bounds
+  const DEFAULT_TERMINAL_HEIGHT = 220;
+  const MIN_TERMINAL_HEIGHT = 80;
+  const MAX_TERMINAL_HEIGHT = 600;
+
+  // font size hook (global) — only use fontSize for now
+  const { fontSize } = useFontSize();
 
   const [sidebarWidth, setSidebarWidth] = useState<number>(DEFAULT_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
@@ -33,6 +40,14 @@ export default function EditorAndExplorer() {
   const [tabs, setTabs] = useState<OpenTab[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [code, setCode] = useState<string>('');
+
+  const [showTerminal, setShowTerminal] = useState(false);
+  const [terminalHeight, setTerminalHeight] = useState<number>(DEFAULT_TERMINAL_HEIGHT);
+
+  // terminal vertical resize state
+  const [isResizingTerminal, setIsResizingTerminal] = useState(false);
+  const startYRef = useRef<number | null>(null);
+  const startHeightRef = useRef<number | null>(null);
 
   useEffect(() => {
     function onMove(e: MouseEvent) {
@@ -57,6 +72,31 @@ export default function EditorAndExplorer() {
     };
   }, [isDragging]);
 
+  // terminal resize drag handlers (vertical)
+  useEffect(() => {
+    function onMove(e: MouseEvent) {
+      if (!isResizingTerminal || startYRef.current === null || startHeightRef.current === null) return;
+      const dy = startYRef.current - e.clientY; // drag up increases terminal height
+      let newHeight = startHeightRef.current + dy;
+      if (newHeight < MIN_TERMINAL_HEIGHT) newHeight = MIN_TERMINAL_HEIGHT;
+      if (newHeight > MAX_TERMINAL_HEIGHT) newHeight = MAX_TERMINAL_HEIGHT;
+      setTerminalHeight(newHeight);
+    }
+    function onUp() {
+      if (!isResizingTerminal) return;
+      setIsResizingTerminal(false);
+      startYRef.current = null;
+      startHeightRef.current = null;
+      document.body.style.cursor = '';
+    }
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isResizingTerminal]);
+
   function onDragStart(e: React.MouseEvent) {
     setIsDragging(true);
     startXRef.current = e.clientX;
@@ -65,6 +105,19 @@ export default function EditorAndExplorer() {
   }
   function onDividerDoubleClick() {
     setSidebarWidth(DEFAULT_WIDTH);
+  }
+
+  // terminal drag start
+  function onTerminalDragStart(e: React.MouseEvent) {
+    setIsResizingTerminal(true);
+    startYRef.current = e.clientY;
+    startHeightRef.current = terminalHeight;
+    document.body.style.cursor = 'row-resize';
+    // prevent selecting text while dragging
+    e.preventDefault();
+  }
+  function onTerminalDividerDoubleClick() {
+    setTerminalHeight(DEFAULT_TERMINAL_HEIGHT);
   }
 
   function onTreeReady(root: string, newTree: FileNode[]) {
@@ -147,18 +200,6 @@ export default function EditorAndExplorer() {
     return () => window.removeEventListener('keydown', onKey);
   }, [activePath, tabs]);
 
-  async function saveActiveNow() {
-    if (!activePath) return;
-    const tab = tabs.find((t) => t.path === activePath);
-    if (!tab) return;
-    try {
-      await writeFile(tab.path, tab.buffer);
-      setTabs((prev) => prev.map((p) => (p.path === tab.path ? { ...p, dirty: false } : p)));
-    } catch (err) {
-      console.error('saveActiveNow error', err);
-    }
-  }
-
   return (
     <div className="deepcode-app" style={{ fontSize: `${fontSize}px` }}>
       <div className="deepcode-sidebar" style={{ width: sidebarWidth, minWidth: MIN_WIDTH, maxWidth: MAX_WIDTH }}>
@@ -172,12 +213,49 @@ export default function EditorAndExplorer() {
         <div style={{ width: 2, background: 'rgba(255,255,255,0.05)', borderRadius: 1 }} />
       </div>
 
-      <div className="deepcode-editor">
+      <div className="deepcode-editor" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <TabsBar tabs={tabs.map((t) => ({ path: t.path, title: t.title, dirty: t.dirty }))} activePath={activePath} onActivate={activateTab} onClose={closeTab} />
-        <div className="deepcode-header">
-          {activePath ? activePath : 'No file opened'}
+        <div className="deepcode-header">{activePath ? activePath : 'No file opened'}</div>
+        <div style={{ flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <EditorPane code={code} onChange={handleEditorChange} fontSize={fontSize} />
         </div>
-        <EditorPane code={code} onChange={handleEditorChange} fontSize={fontSize} />
+
+        {/* terminal divider (subtle border + drag handle) */}
+        {showTerminal && (
+          <div
+            onMouseDown={onTerminalDragStart}
+            onDoubleClick={onTerminalDividerDoubleClick}
+            style={{
+              height: 10,
+              cursor: 'row-resize',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              userSelect: 'none',
+              background: 'transparent',
+              borderTop: '1px solid rgba(255, 255, 255, 0.10)', // subtle line on top
+            }}
+            title="Drag to resize terminal (double-click to reset)"
+          >
+            <div style={{ width: 32, height: 2, borderRadius: 1, background: 'rgba(255,255,255,0.12)' }} />
+          </div>
+        )}
+
+        {/* terminal container — DO NOT wrap xterm in an outer scroll div; xterm manages its own scrollback */}
+        <div
+          style={{
+            height: showTerminal ? terminalHeight : 0,
+            transition: 'height 120ms ease',
+            overflow: 'hidden',
+          }}
+        >
+          {showTerminal && <TerminalPanel />}
+        </div>
+
+        {/* toggle button */}
+        <div style={{ padding: 8, display: 'flex', justifyContent: 'flex-end' }}>
+          <button onClick={() => setShowTerminal((s) => !s)}>Toggle Terminal</button>
+        </div>
       </div>
     </div>
   );
